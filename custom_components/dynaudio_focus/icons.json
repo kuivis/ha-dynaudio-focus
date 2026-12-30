@@ -6,9 +6,13 @@
       "max_startup_volume": { "default": "mdi:volume-medium" },
       "stereo_balance": { "default": "mdi:scale-balance" }
     },
-    "select": { "sound_balance": { "default": "mdi:equalizer" } },
+    "select": {
+      "dirac_profile": { "default": "mdi:tune-vertical" },
+      "sound_balance": { "default": "mdi:equalizer" }
+    },
     "sensor": {
       "dropouts_today": { "default": "mdi:counter" },
+      "master_mode": { "default": "mdi:swap-horizontal" },
       "power_reason": { "default": "mdi:power-settings" },
       "speaker_link": { "default": "mdi:speaker-multiple" },
       "wisa_delay": { "default": "mdi:timer-outline" },
@@ -20,6 +24,7 @@
     },
     "switch": {
       "bass_extension": { "default": "mdi:music-clef-bass" },
+      "dirac": { "default": "mdi:tune-vertical" },
       "night_mode": { "default": "mdi:weather-night" }
     }
   },

@@ -7,19 +7,20 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import PATH_SETTINGS
+from .const import PATH_DIRAC_ENABLED, PATH_SETTINGS
 from .coordinator import FocusConfigEntry, FocusCoordinator
 from .entity import FocusPathEntity
 
 PARALLEL_UPDATES = 1
 
-# key, setting, enabled by default
+# key, path, enabled by default
 SWITCHES = (
-    ("night_mode", "nightMode", True),
-    ("bass_extension", "dynamicBassExtension", True),
-    ("wake_optical", "wakeUpOptical", False),
-    ("wake_coaxial", "wakeUpCoax", False),
-    ("wake_line_in", "wakeUpLineIn", False),
+    ("night_mode", f"{PATH_SETTINGS}/nightMode", True),
+    ("bass_extension", f"{PATH_SETTINGS}/dynamicBassExtension", True),
+    ("dirac", PATH_DIRAC_ENABLED, True),
+    ("wake_optical", f"{PATH_SETTINGS}/wakeUpOptical", False),
+    ("wake_coaxial", f"{PATH_SETTINGS}/wakeUpCoax", False),
+    ("wake_line_in", f"{PATH_SETTINGS}/wakeUpLineIn", False),
 )
 
 
@@ -38,9 +39,10 @@ async def async_setup_entry(
                 entity_category=EntityCategory.CONFIG,
                 entity_registry_enabled_default=enabled,
             ),
-            f"{PATH_SETTINGS}/{setting}",
+            path,
         )
-        for key, setting, enabled in SWITCHES
+        for key, path, enabled in SWITCHES
+        if path != PATH_DIRAC_ENABLED or entry.runtime_data.value(path) is not None
     )
 
 

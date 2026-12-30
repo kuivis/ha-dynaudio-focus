@@ -43,6 +43,7 @@
       "stereo_balance": { "name": "Stereo balance" }
     },
     "select": {
+      "dirac_profile": { "name": "Dirac profile" },
       "sound_balance": {
         "name": "Sound balance",
         "state": { "bright": "Bright", "dark": "Dark", "neutral": "Neutral" }
@@ -52,6 +53,10 @@
       "dropouts_today": { "name": "Dropouts today", "unit_of_measurement": "dropouts" },
       "last_dropout": { "name": "Last dropout" },
       "last_dropout_duration": { "name": "Last dropout duration" },
+      "master_mode": {
+        "name": "Master mode",
+        "state": { "master": "Master", "slave": "Slave" }
+      },
       "power_reason": { "name": "Power state reason" },
       "speaker_link": {
         "name": "Speaker-to-speaker audio",
@@ -74,6 +79,7 @@
     },
     "switch": {
       "bass_extension": { "name": "Dynamic bass extension" },
+      "dirac": { "name": "Dirac Live" },
       "night_mode": { "name": "Night mode" },
       "wake_coaxial": { "name": "Wake on coaxial input" },
       "wake_line_in": { "name": "Wake on line input" },

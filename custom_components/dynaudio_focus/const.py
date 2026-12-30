@@ -28,6 +28,15 @@ PATH_NAME = "settings:/deviceName"
 PATH_MAC = "settings:/system/primaryMacAddress"
 PATH_SERIAL = "settings:/system/serialNumber"
 
+# Follows the input or the WiSA link; which one is not known yet.
+PATH_MASTER_MODE = "settings:/dynaudio/master/masterMode"
+MASTER_MODES = {0: "master", 1: "slave"}
+
+# Dirac Live. Never read "settings:/dirac" itself: it holds the filters (400 kB).
+PATH_DIRAC_PROFILE = "settings:/dirac/activeFilter"
+PATH_DIRAC_ENABLED = "settings:/dirac/filteringEnabled"
+PATH_DIRAC_PROFILES = "dirac:/filterSettings"
+
 WISA_STATE_ENUM = "settings:/dynaudio/wisaSourceStateValues"
 WISA_CONNECTED = 2
 WISA_STATES = {0: "not_paired", 1: "not_connected", 2: "connected"}
@@ -41,6 +50,8 @@ INPUTS = {0: "Streaming", 1: "WiSA", 2: "Optical", 3: "Coaxial", 4: "Line in"}
 # working event queue the poll is only a safety net.
 INTERVAL_EVENTS = timedelta(seconds=30)
 INTERVAL_POLLING = timedelta(seconds=10)
+# On WiSA, until the speaker is seen to announce master mode changes by itself.
+INTERVAL_WATCH = timedelta(seconds=5)
 INTERVAL_FAST = timedelta(seconds=2)
 INTERVAL_OFFLINE = timedelta(seconds=5)
 SETTINGS_INTERVAL_SECONDS = 60

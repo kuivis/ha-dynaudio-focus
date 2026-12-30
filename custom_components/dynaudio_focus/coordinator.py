@@ -1,6 +1,7 @@
 """Keep the state of one speaker up to date."""
 
 import asyncio
+from collections import Counter
 from datetime import datetime
 import logging
 from time import monotonic
@@ -13,7 +14,15 @@ from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import FocusClient, FocusConnectionError, FocusError, FocusPathError, unwrap
+from .api import (
+    FocusApiError,
+    FocusClient,
+    FocusConnectionError,
+    FocusError,
+    FocusPathError,
+    Node,
+    unwrap,
+)
 from .const import (
     CONF_WISA_STATE_PATH,
     DOMAIN,
@@ -23,7 +32,12 @@ from .const import (
     INTERVAL_FAST,
     INTERVAL_OFFLINE,
     INTERVAL_POLLING,
+    INTERVAL_WATCH,
+    PATH_DIRAC_ENABLED,
+    PATH_DIRAC_PROFILE,
+    PATH_DIRAC_PROFILES,
     PATH_INPUT,
+    PATH_MASTER_MODE,
     PATH_MUTE,
     PATH_PLAY_TIME,
     PATH_PLAYER,
@@ -69,12 +83,21 @@ class FocusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.client = client
         self.tracker = tracker
         self.wisa_path: str | None = entry.options.get(CONF_WISA_STATE_PATH) or None
-        self.live_paths = [PATH_POWER, PATH_INPUT, PATH_VOLUME, PATH_MUTE, PATH_PLAYER]
+        self.live_paths = [
+            PATH_POWER,
+            PATH_INPUT,
+            PATH_VOLUME,
+            PATH_MUTE,
+            PATH_PLAYER,
+            PATH_MASTER_MODE,
+            PATH_DIRAC_PROFILE,
+            PATH_DIRAC_ENABLED,
+        ]
         if self.wisa_path:
             self.live_paths.append(self.wisa_path)
         self._queue: tuple[str, list[str]] | None = None
         self.events_connected = False
-        self.events_received = 0
+        self.events_by_path: Counter[str] = Counter()
         self._events_missed = 0
         self._changed_at: dict[str, float] = {}
         self._missing: set[str] = set()
@@ -103,6 +126,16 @@ class FocusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Return the WiSA link state, if its path is known."""
         state = self.value(self.wisa_path) if self.wisa_path else None
         return state if isinstance(state, int) else None
+
+    @property
+    def events_received(self) -> int:
+        """Return the number of changes that arrived as events."""
+        return self.events_by_path.total()
+
+    @property
+    def dirac_profiles(self) -> dict[int, str]:
+        """Return the saved Dirac Live profiles by slot number."""
+        return self.value(PATH_DIRAC_PROFILES) or {}
 
     @property
     def events_work(self) -> bool:
@@ -143,11 +176,17 @@ class FocusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return self.data
 
     def _interval(self) -> Any:
-        if self.events_work:
-            return INTERVAL_EVENTS
-        if self.wisa_path and self.wisa_in_use:
+        if self.wisa_path and self.wisa_in_use and not self.events_work:
             # A dropout lasts about ten seconds, so look often.
             return INTERVAL_FAST
+        if (
+            self.wisa_in_use
+            and self.value(PATH_MASTER_MODE) is not None
+            and not (self.events_work and self.events_by_path[PATH_MASTER_MODE])
+        ):
+            return INTERVAL_WATCH
+        if self.events_work:
+            return INTERVAL_EVENTS
         return INTERVAL_POLLING
 
     async def _read(self) -> dict[str, Any]:
@@ -160,7 +199,13 @@ class FocusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             except FocusPathError:
                 if path in (PATH_POWER, PATH_INPUT):
                     raise
-                _LOGGER.warning("The speaker has no value at %s", path)
+                # Not every speaker has Dirac Live.
+                dirac = path in (PATH_DIRAC_PROFILE, PATH_DIRAC_ENABLED)
+                _LOGGER.log(
+                    logging.DEBUG if dirac else logging.WARNING,
+                    "The speaker has no value at %s",
+                    path,
+                )
                 self._missing.add(path)
 
         now = monotonic()
@@ -172,6 +217,13 @@ class FocusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 for node in await self.client.get_rows(container):
                     if node.type == "value" and node.path not in self.live_paths:
                         fresh[node.path] = node.value
+            if PATH_DIRAC_PROFILE not in self._missing:
+                try:
+                    rows = await self.client.get_rows(PATH_DIRAC_PROFILES)
+                except FocusApiError:
+                    # Nothing saved
+                    rows = []
+                fresh[PATH_DIRAC_PROFILES] = profile_names(rows)
             self._settings_read_at = now
 
         if PATH_PLAY_TIME not in self._missing:
@@ -235,7 +287,7 @@ class FocusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             path = event.get("path")
             if path not in self.live_paths or "itemValue" not in event:
                 continue
-            self.events_received += 1
+            self.events_by_path[path] += 1
             self._apply(path, unwrap(event["itemValue"]))
             # After every single one: a batch can hold a loss and a recovery.
             self._track()
@@ -277,6 +329,22 @@ class FocusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Trigger an action."""
         await self._command(self.client.activate(path, value))
         await self.async_request_refresh()
+
+
+def profile_names(rows: list[Node]) -> dict[int, str]:
+    """Return a different name for every Dirac slot."""
+    slots = {
+        row.value: (row.title or "").strip()
+        for row in rows
+        if isinstance(row.value, int) and row.value >= 0
+    }
+    count = Counter(slots.values())
+    return {
+        slot: name
+        if name and count[name] == 1
+        else f"{name or 'Profile'} (slot {slot})"
+        for slot, name in slots.items()
+    }
 
 
 def player_data(value: Any) -> dict[str, Any]:

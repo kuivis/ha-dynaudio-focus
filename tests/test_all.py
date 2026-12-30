@@ -165,7 +165,11 @@ async def test_silent_event_queue(hass, speaker):
     for v in (31, 32):
         speaker.nodes["player:volume"] = i32(v)
         await c.async_refresh()
-    assert not c.events_work and c.update_interval == co.INTERVAL_POLLING
+    assert not c.events_work and c.update_interval == co.INTERVAL_WATCH
+    speaker.push(M + "masterMode", i32(0))
+    await until(lambda: c.events_work)
+    await c.async_refresh()
+    assert c.update_interval == co.INTERVAL_EVENTS
 
 async def test_actions(hass, speaker):
     await setup(hass, speaker)
@@ -201,3 +205,41 @@ async def test_diagnostics(hass, speaker):
     from custom_components.dynaudio_focus.diagnostics import async_get_config_entry_diagnostics as diag
     e = await setup(hass, speaker)
     d = str(await diag(hass, e)); assert "127.0.0.1" not in d and "AA:BB" not in d
+
+DP = "select.focus_50_dirac_profile"
+
+async def test_dirac(hass, speaker):
+    e = await setup(hass, speaker)
+    s = hass.states.get(DP)
+    assert s.state == "Harman 4dB"
+    assert s.attributes["options"] == ["NAD target curve", "Harman 6dB", "Audio advance 5dB", "Harman 4dB"]
+    await call(hass, "select", "select_option", entity_id=DP, option="Audio advance 5dB")
+    assert speaker.calls[-1] == ("value", "settings:/dirac/activeFilter", {"type": "i32_", "i32_": "4"})
+    assert st(hass, DP) == "Audio advance 5dB"
+    speaker.push("settings:/dirac/activeFilter", i32(1))  # changed in the Dynaudio app
+    await until(lambda: st(hass, DP) == "Harman 6dB")
+    await call(hass, "switch", "turn_off", entity_id="switch.focus_50_dirac_live")
+    assert speaker.nodes["settings:/dirac/filteringEnabled"] == boo(False)
+    c = e.runtime_data
+    speaker.profiles = [("A", 0), ("A", 1), ("", 3)]
+    c._settings_read_at = None; await c.async_refresh()
+    assert hass.states.get(DP).attributes["options"] == ["A (slot 0)", "A (slot 1)", "Profile (slot 3)"]
+    speaker.push("settings:/dirac/activeFilter", i32(-1))
+    await until(lambda: st(hass, DP) == "unknown")
+    speaker.profiles = []
+    c._settings_read_at = None; await c.async_refresh()
+    assert st(hass, DP) == "unavailable"
+
+async def test_without_dirac_and_master_mode(hass, speaker, caplog):
+    for p in ("settings:/dirac/activeFilter", "settings:/dirac/filteringEnabled", M + "masterMode"): del speaker.nodes[p]
+    e = await setup(hass, speaker)
+    assert hass.states.get(DP) is None and hass.states.get("switch.focus_50_dirac_live") is None
+    assert st(hass, MP) == "on" and e.runtime_data.update_interval == co.INTERVAL_EVENTS
+    assert "settings:/dirac/activeFilter" not in speaker.subscribed
+
+async def test_master_mode(hass, speaker):
+    await setup(hass, speaker)
+    assert st(hass, "sensor.focus_50_master_mode") == "slave"
+    speaker.push(M + "masterMode", i32(0))
+    await until(lambda: st(hass, "sensor.focus_50_master_mode") == "master")
+    assert st(hass, "sensor.focus_50_dropouts_today") == "0"

@@ -19,6 +19,7 @@ async def async_get_config_entry_diagnostics(
         "reachable": coordinator.last_update_success,
         "events_connected": coordinator.events_connected,
         "events_received": coordinator.events_received,
+        "events_by_path": dict(coordinator.events_by_path),
         "wisa_state_path": coordinator.wisa_path,
         "values": values,
         "dropouts": coordinator.tracker.dropouts,

@@ -17,7 +17,14 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
-from .const import PATH_POWER, PATH_SETTINGS, PATH_SETTINGS_MASTER, WISA_STATES
+from .const import (
+    MASTER_MODES,
+    PATH_MASTER_MODE,
+    PATH_POWER,
+    PATH_SETTINGS,
+    PATH_SETTINGS_MASTER,
+    WISA_STATES,
+)
 from .coordinator import FocusConfigEntry, FocusCoordinator
 from .dropouts import DropoutTracker
 from .entity import FocusEntity
@@ -51,6 +58,14 @@ WISA_LINK = FocusSensorDescription(
 )
 
 SENSORS = (
+    FocusSensorDescription(
+        key="master_mode",
+        translation_key="master_mode",
+        device_class=SensorDeviceClass.ENUM,
+        options=list(MASTER_MODES.values()),
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda c: MASTER_MODES.get(c.value(PATH_MASTER_MODE)),
+    ),
     FocusSensorDescription(
         key="wisa_rate",
         translation_key="wisa_rate",

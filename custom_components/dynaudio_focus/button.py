@@ -41,3 +41,5 @@ class FocusMarkDropout(FocusEntity, ButtonEntity):
     async def async_press(self) -> None:
         """Record it."""
         self.coordinator.tracker.mark()
+        # Look at the speaker while the sound is still gone.
+        await self.coordinator.async_request_refresh()

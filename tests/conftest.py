@@ -24,11 +24,13 @@ class Speaker:
             S + "nightMode": boo(False), S + "dynamicBassExtension": boo(False),
             S + "wakeUpOptical": boo(False), S + "wakeUpCoax": boo(False), S + "wakeUpLineIn": boo(False),
             S + "fixedWisaVolume": boo(True), S + "stereoBalance": i32(0), S + "maxStartupVolume": i32(23),
+            M + "masterMode": i32(1), "settings:/dirac/activeFilter": i32(2), "settings:/dirac/filteringEnabled": boo(True),
             "settings:/deviceName": txt("Focus 50"),
             "settings:/system/primaryMacAddress": txt("AA:BB:CC:00:11:22"),
             "settings:/zz/wifiPassword": txt("hunter2"),
             WISA: i32(2),
         }
+        self.profiles = [("NAD target curve", 0), ("Harman 6dB", 1), ("Audio advance 5dB", 4), ("Harman 4dB", 2)]
         self.events_ok = True
         self.down = False
         self.queue = asyncio.Queue()
@@ -72,6 +74,7 @@ class Speaker:
             return web.json_response(self.node(p)) if p in self.nodes else self.bad(p)
         if what == "getRows":
             rows = self.children(p)
+            if p == "dirac:/filterSettings": rows = [{"type": "value", "title": t, "value": i32(v)} for t, v in self.profiles]
             return web.json_response({"rowsVersion": 0, "rowsCount": len(rows), "rows": rows}) if rows else self.bad(p)
         if what == "setData":
             v = json.loads(q["value"]); self.calls.append((q["roles"], p, v))
