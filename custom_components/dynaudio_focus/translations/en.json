@@ -1,0 +1,120 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This speaker is already set up.",
+      "reconfigure_successful": "The address was changed."
+    },
+    "error": {
+      "cannot_connect": "The speaker did not answer at this address.",
+      "not_dynaudio": "Something answered, but it does not look like a Dynaudio Focus Primary speaker.",
+      "other_speaker": "This address belongs to a different speaker."
+    },
+    "step": {
+      "reconfigure": {
+        "data": { "host": "IP address" },
+        "data_description": { "host": "The new address of the Primary speaker." }
+      },
+      "user": {
+        "description": "Enter the address of the Primary speaker. The Client is controlled through it.",
+        "data": { "host": "IP address" },
+        "data_description": { "host": "Give the Primary a fixed IP in your router, so that it does not change." }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": { "network": { "name": "Primary on network" } },
+    "button": { "mark_dropout": { "name": "Mark dropout" } },
+    "event": {
+      "dropout": {
+        "name": "Dropout",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "manual": "Marked by hand",
+              "network": "Network lost",
+              "wisa_link": "WiSA link lost"
+            }
+          }
+        }
+      }
+    },
+    "number": {
+      "max_startup_volume": { "name": "Maximum startup volume" },
+      "stereo_balance": { "name": "Stereo balance" }
+    },
+    "select": {
+      "sound_balance": {
+        "name": "Sound balance",
+        "state": { "bright": "Bright", "dark": "Dark", "neutral": "Neutral" }
+      }
+    },
+    "sensor": {
+      "dropouts_today": { "name": "Dropouts today", "unit_of_measurement": "dropouts" },
+      "last_dropout": { "name": "Last dropout" },
+      "last_dropout_duration": { "name": "Last dropout duration" },
+      "power_reason": { "name": "Power state reason" },
+      "speaker_link": {
+        "name": "Speaker-to-speaker audio",
+        "state": { "spdif": "S/PDIF cable", "wisa": "WiSA" }
+      },
+      "wisa_delay": { "name": "WiSA delay setting" },
+      "wisa_link": {
+        "name": "WiSA link",
+        "state": {
+          "connected": "Connected",
+          "not_connected": "Paired, not connected",
+          "not_paired": "Not paired"
+        }
+      },
+      "wisa_rate": { "name": "WiSA sample rate" },
+      "wisa_volume": {
+        "name": "Volume on WiSA input",
+        "state": { "fixed": "Fixed", "variable": "Variable" }
+      }
+    },
+    "switch": {
+      "bass_extension": { "name": "Dynamic bass extension" },
+      "night_mode": { "name": "Night mode" },
+      "wake_coaxial": { "name": "Wake on coaxial input" },
+      "wake_line_in": { "name": "Wake on line input" },
+      "wake_optical": { "name": "Wake on optical input" }
+    }
+  },
+  "exceptions": {
+    "command_failed": { "message": "The speaker did not accept the request: {error}" },
+    "private_path": { "message": "This path can hold network or account details, so it is not read." },
+    "unknown_source": { "message": "The speaker has no input called {source}." }
+  },
+  "options": {
+    "error": {
+      "cannot_connect": "The speaker did not answer.",
+      "no_such_path": "The speaker has no value at this path.",
+      "not_a_wisa_state": "The value at this path is not 0, 1 or 2."
+    },
+    "step": {
+      "init": {
+        "data": { "wisa_state_path": "Path of the WiSA link state" },
+        "data_description": {
+          "wisa_state_path": "Run the action \"Find the WiSA link state\" to look for it. While this is empty, only network losses and dropouts marked by hand are recorded."
+        }
+      }
+    }
+  },
+  "services": {
+    "find_wisa_state": {
+      "name": "Find the WiSA link state",
+      "description": "Looks through the speaker's menus and settings for the live WiSA link state. Only reads.",
+      "fields": {
+        "config_entry_id": { "name": "Speaker", "description": "Needed only with more than one speaker pair." }
+      }
+    },
+    "read_path": {
+      "name": "Read a path",
+      "description": "Shows the value at a path of the speaker and what is under it. Only reads.",
+      "fields": {
+        "config_entry_id": { "name": "Speaker", "description": "Needed only with more than one speaker pair." },
+        "path": { "name": "Path", "description": "For example settings:/dynaudio/master" }
+      }
+    }
+  }
+}

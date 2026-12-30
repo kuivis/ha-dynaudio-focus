@@ -1,0 +1,17 @@
+read_path:
+  fields:
+    path:
+      required: true
+      example: settings:/dynaudio/master
+      selector:
+        text:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: dynaudio_focus
+find_wisa_state:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: dynaudio_focus

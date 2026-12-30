@@ -1,0 +1,30 @@
+{
+  "entity": {
+    "button": { "mark_dropout": { "default": "mdi:flag-plus" } },
+    "event": { "dropout": { "default": "mdi:speaker-off" } },
+    "number": {
+      "max_startup_volume": { "default": "mdi:volume-medium" },
+      "stereo_balance": { "default": "mdi:scale-balance" }
+    },
+    "select": { "sound_balance": { "default": "mdi:equalizer" } },
+    "sensor": {
+      "dropouts_today": { "default": "mdi:counter" },
+      "power_reason": { "default": "mdi:power-settings" },
+      "speaker_link": { "default": "mdi:speaker-multiple" },
+      "wisa_delay": { "default": "mdi:timer-outline" },
+      "wisa_link": {
+        "default": "mdi:access-point-off",
+        "state": { "connected": "mdi:access-point-check" }
+      },
+      "wisa_volume": { "default": "mdi:volume-equal" }
+    },
+    "switch": {
+      "bass_extension": { "default": "mdi:music-clef-bass" },
+      "night_mode": { "default": "mdi:weather-night" }
+    }
+  },
+  "services": {
+    "find_wisa_state": { "service": "mdi:access-point-network" },
+    "read_path": { "service": "mdi:file-tree" }
+  }
+}
