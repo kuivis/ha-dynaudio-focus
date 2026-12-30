@@ -12,7 +12,10 @@ from typing import Any
 
 import aiohttp
 
+from .const import PATH_INPUT, PATH_VOLUME
+
 REQUEST_TIMEOUT = 8.0
+_NUMBERS_AS_TEXT = (PATH_INPUT, PATH_VOLUME)
 
 
 class FocusError(Exception):
@@ -153,8 +156,14 @@ class FocusClient:
             )
 
     async def set_int(self, path: str, value: int) -> None:
-        """Write a whole number, as text like the Dynaudio app does."""
-        await self._set(path, "value", {"type": "i32_", "i32_": str(value)})
+        """Write a whole number.
+
+        The Dynaudio app sends the input and the volume as text, and the speaker
+        converts them. Other settings, such as the Dirac profile, are stored
+        exactly as sent and stop working when they hold text.
+        """
+        number = str(value) if path in _NUMBERS_AS_TEXT else value
+        await self._set(path, "value", {"type": "i32_", "i32_": number})
 
     async def set_bool(self, path: str, value: bool) -> None:
         """Write a true/false value."""

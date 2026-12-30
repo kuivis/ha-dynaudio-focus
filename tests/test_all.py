@@ -214,7 +214,7 @@ async def test_dirac(hass, speaker):
     assert s.state == "Harman 4dB"
     assert s.attributes["options"] == ["NAD target curve", "Harman 6dB", "Audio advance 5dB", "Harman 4dB"]
     await call(hass, "select", "select_option", entity_id=DP, option="Audio advance 5dB")
-    assert speaker.calls[-1] == ("value", "settings:/dirac/activeFilter", {"type": "i32_", "i32_": "4"})
+    assert speaker.calls[-1] == ("value", "settings:/dirac/activeFilter", {"type": "i32_", "i32_": 4})
     assert st(hass, DP) == "Audio advance 5dB"
     speaker.push("settings:/dirac/activeFilter", i32(1))  # changed in the Dynaudio app
     await until(lambda: st(hass, DP) == "Harman 6dB")

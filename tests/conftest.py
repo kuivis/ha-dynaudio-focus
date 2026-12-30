@@ -83,7 +83,7 @@ class Speaker:
                 if p == "ui:/powernetworkstandby": self.push("powermanager:target", power("networkStandby"))
                 return web.Response(text="")
             if p not in self.nodes: return self.bad(p)
-            if v["type"] == "i32_": v = i32(int(v["i32_"]))
+            if v["type"] == "i32_" and p in ("player:volume", M + "inputSource"): v = i32(int(v["i32_"]))
             self.push(p, v)
             return web.json_response(True)
         if what == "event/modifyQueue":
